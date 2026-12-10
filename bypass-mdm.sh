@@ -48,9 +48,14 @@ select opt in "${options[@]}"; do
             dscl -f "$dscl_path" localhost -append "/Local/Default/Groups/admin" GroupMembership $username
 
             # Block MDM domains
+            # IPv4 null-route
             echo "0.0.0.0 deviceenrollment.apple.com" >>/Volumes/Macintosh\ HD/etc/hosts
             echo "0.0.0.0 mdmenrollment.apple.com" >>/Volumes/Macintosh\ HD/etc/hosts
             echo "0.0.0.0 iprofiles.apple.com" >>/Volumes/Macintosh\ HD/etc/hosts
+            # IPv6 null-route (needed on IPv6-only / NAT64 networks, e.g. cellular hotspots)
+            echo ":: deviceenrollment.apple.com" >>/Volumes/Macintosh\ HD/etc/hosts
+            echo ":: mdmenrollment.apple.com" >>/Volumes/Macintosh\ HD/etc/hosts
+            echo ":: iprofiles.apple.com" >>/Volumes/Macintosh\ HD/etc/hosts
             echo -e "${GRN}Successfully blocked MDM & Profile Domains"
 
             # Remove configuration profiles
