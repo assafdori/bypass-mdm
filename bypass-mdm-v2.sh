@@ -351,10 +351,14 @@ select opt in "${options[@]}"; do
 			touch "$hosts_file" || error_exit "Failed to create hosts file"
 		fi
 
-		# Check if entries already exist to avoid duplicates
-		grep -q "deviceenrollment.apple.com" "$hosts_file" 2>/dev/null || echo "0.0.0.0 deviceenrollment.apple.com" >>"$hosts_file"
-		grep -q "mdmenrollment.apple.com" "$hosts_file" 2>/dev/null || echo "0.0.0.0 mdmenrollment.apple.com" >>"$hosts_file"
-		grep -q "iprofiles.apple.com" "$hosts_file" 2>/dev/null || echo "0.0.0.0 iprofiles.apple.com" >>"$hosts_file"
+		# Block over both IPv4 and IPv6. An IPv4-only (0.0.0.0) block is bypassed
+		# on IPv6-only / NAT64 networks (e.g. cellular hotspots), where the AAAA
+		# lookup still resolves and the OS synthesizes a reachable NAT64 address.
+		# Each entry is checked individually to avoid duplicates.
+		for mdm_domain in deviceenrollment.apple.com mdmenrollment.apple.com iprofiles.apple.com; do
+			grep -qF "0.0.0.0 $mdm_domain" "$hosts_file" 2>/dev/null || echo "0.0.0.0 $mdm_domain" >>"$hosts_file"
+			grep -qF ":: $mdm_domain" "$hosts_file" 2>/dev/null || echo ":: $mdm_domain" >>"$hosts_file"
+		done
 
 		success "MDM domains blocked in hosts file"
 		echo ""
